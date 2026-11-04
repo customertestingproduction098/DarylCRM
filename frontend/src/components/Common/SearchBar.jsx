@@ -35,7 +35,7 @@ export default function SearchBar({ onSearch, placeholder }) {
               : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <User className="w-3.5 h-3.5" /> Search by Last Name
+          <User className="w-3.5 h-3.5" /> Search by First or Last Name
         </button>
       </div>
       <form onSubmit={handleSubmit} className="flex gap-2">
@@ -50,7 +50,7 @@ export default function SearchBar({ onSearch, placeholder }) {
               placeholder ||
               (searchTab === 'phone'
                 ? 'Enter phone number (e.g. 555-0101)...'
-                : 'Enter customer last name (e.g. Smith)...')
+                : 'Enter customer first or last name (e.g. John or Smith)...')
             }
             className="w-full text-sm rounded-lg border border-slate-200 pl-9 pr-3 py-2 text-slate-800 focus:outline-none focus:border-blue-600"
           />

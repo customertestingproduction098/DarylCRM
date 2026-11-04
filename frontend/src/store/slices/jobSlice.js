@@ -107,6 +107,34 @@ export const addJobNote = createAsyncThunk(
   }
 );
 
+export const addJobAttachment = createAsyncThunk(
+  'jobs/addJobAttachment',
+  async ({ id, file }, { rejectWithValue }) => {
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const response = await api.post(`/jobs/${id}/attachments`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.error || error.message);
+    }
+  }
+);
+
+export const deleteJobAttachment = createAsyncThunk(
+  'jobs/deleteJobAttachment',
+  async ({ id, attachmentId }, { rejectWithValue }) => {
+    try {
+      const response = await api.delete(`/jobs/${id}/attachments/${attachmentId}`);
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.error || error.message);
+    }
+  }
+);
+
 const applyJobUpdate = (state, job) => {
   const index = state.items.findIndex((j) => j._id === job._id);
   if (index !== -1) state.items[index] = job;
@@ -168,6 +196,12 @@ const jobSlice = createSlice({
         applyJobUpdate(state, action.payload);
       })
       .addCase(addJobNote.fulfilled, (state, action) => {
+        applyJobUpdate(state, action.payload);
+      })
+      .addCase(addJobAttachment.fulfilled, (state, action) => {
+        applyJobUpdate(state, action.payload);
+      })
+      .addCase(deleteJobAttachment.fulfilled, (state, action) => {
         applyJobUpdate(state, action.payload);
       });
   }

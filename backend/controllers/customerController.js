@@ -216,14 +216,17 @@ exports.searchByPhone = async (req, res) => {
 
 exports.searchByName = async (req, res) => {
   try {
-    const lastName = sanitizeInput(req.params.lastName);
-    if (!lastName || lastName.length < 2) {
+    const name = sanitizeInput(req.params.lastName);
+    if (!name || name.length < 2) {
       return res.status(400).json({ error: 'Name query must be at least 2 characters' });
     }
 
-    const escaped = escapeRegex(lastName);
+    const escaped = escapeRegex(name);
     const customers = await Customer.find({
-      lastName: { $regex: escaped, $options: 'i' },
+      $or: [
+        { firstName: { $regex: escaped, $options: 'i' } },
+        { lastName: { $regex: escaped, $options: 'i' } }
+      ],
       deletedAt: null
     }).limit(20);
 

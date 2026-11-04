@@ -14,6 +14,8 @@ const {
   getJobsByCustomer,
   completeJob,
   addJobNote,
+  addJobAttachment,
+  deleteJobAttachment,
   uploadJobMedia
 } = require('../controllers/jobController');
 
@@ -27,6 +29,8 @@ router.put('/:id', updateJob);
 router.patch('/:id/status', updateJobStatus);
 router.patch('/:id/complete', completeJob);
 router.post('/:id/notes', uploadAttachment.single('attachment'), addJobNote);
+router.post('/:id/attachments', uploadAttachment.single('file'), addJobAttachment);
+router.delete('/:id/attachments/:attachmentId', deleteJobAttachment);
 router.post('/:id/media', uploadVideo.single('file'), uploadJobMedia);
 router.delete('/:id', roleMiddleware(['admin', 'manager']), deleteJob);
 

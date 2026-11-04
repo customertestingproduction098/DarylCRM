@@ -133,7 +133,7 @@ export default function CustomersPage() {
         <div>
           <h2 className="text-xl font-bold text-slate-900">Customers</h2>
           <p className="text-xs text-slate-500">
-            Find an existing customer by phone number or last name, or add a new one.
+            Find an existing customer by phone number, first name, or last name, or add a new one.
           </p>
         </div>
         <Button variant="primary" icon={UserPlus} onClick={openAddModal}>
@@ -265,14 +265,12 @@ export default function CustomersPage() {
               value={form.firstName}
               onChange={(e) => setForm({ ...form, firstName: e.target.value })}
               placeholder="First name"
-              required
             />
             <Input
               label="Last Name"
               value={form.lastName}
               onChange={(e) => setForm({ ...form, lastName: e.target.value })}
               placeholder="Last name"
-              required
             />
           </div>
 

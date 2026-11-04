@@ -318,6 +318,62 @@ exports.addJobNote = async (req, res) => {
   }
 };
 
+exports.addJobAttachment = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'A picture or document file is required' });
+    }
+
+    const job = await Job.findById(req.params.id);
+    if (!job) {
+      return res.status(404).json({ error: 'Job not found' });
+    }
+
+    job.attachments = job.attachments || [];
+    job.attachments.push({
+      url: `/uploads/${req.file.filename}`,
+      originalName: req.file.originalname,
+      mimetype: req.file.mimetype,
+      size: req.file.size,
+      uploadedAt: new Date()
+    });
+    job.updatedAt = new Date();
+    await job.save();
+
+    const populated = await Job.findById(job._id)
+      .populate('customerId vehicleId invoiceId')
+      .populate('notes.createdBy', 'firstName lastName');
+    res.json(populated);
+  } catch (error) {
+    fail(res, error, 'Failed to upload attachment');
+  }
+};
+
+exports.deleteJobAttachment = async (req, res) => {
+  try {
+    const job = await Job.findById(req.params.id);
+    if (!job) {
+      return res.status(404).json({ error: 'Job not found' });
+    }
+
+    const attachment = job.attachments?.id(req.params.attachmentId);
+    if (!attachment) {
+      return res.status(404).json({ error: 'Attachment not found' });
+    }
+
+    job.attachments.pull(req.params.attachmentId);
+    job.updatedAt = new Date();
+    await job.save();
+
+    const populated = await Job.findById(job._id)
+      .populate('customerId vehicleId invoiceId')
+      .populate('notes.createdBy', 'firstName lastName');
+    res.json(populated);
+  } catch (error) {
+    fail(res, error, 'Failed to delete attachment');
+  }
+};
+
 exports.uploadJobMedia = async (req, res) => {
   try {
     const { slot } = req.body;

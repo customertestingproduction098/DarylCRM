@@ -42,6 +42,13 @@ const jobSchema = new Schema({
     beforeVideo: { url: String, uploadedAt: Date },
     afterVideo: { url: String, uploadedAt: Date }
   },
+  attachments: [{
+    url: String,
+    originalName: String,
+    mimetype: String,
+    size: Number,
+    uploadedAt: { type: Date, default: Date.now }
+  }],
   notes: [{
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
     content: String,

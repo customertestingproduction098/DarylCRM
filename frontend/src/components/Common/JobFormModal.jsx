@@ -401,7 +401,6 @@ export default function JobFormModal({
             value={form.address}
             onChange={set('address')}
             placeholder="123 Main St, Cityville"
-            required
           />
         )}
 

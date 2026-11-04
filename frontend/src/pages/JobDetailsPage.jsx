@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Wrench, Video, FileText, Upload, CheckCircle2, AlertCircle, Pencil, Paperclip, X, File, ExternalLink } from 'lucide-react';
+import { Wrench, Video, FileText, Upload, CheckCircle2, AlertCircle, Pencil, Paperclip, X, File, ExternalLink, Trash2 } from 'lucide-react';
 import StatusBadge from '../components/Common/StatusBadge';
 import Loading from '../components/Common/Loading';
 import Button from '../components/Common/Button';
@@ -14,7 +14,9 @@ import {
   updateJob,
   updateJobStatus,
   uploadJobMedia,
-  addJobNote
+  addJobNote,
+  addJobAttachment,
+  deleteJobAttachment
 } from '../store/slices/jobSlice';
 import { fetchInvoices } from '../store/slices/invoiceSlice';
 
@@ -123,6 +125,10 @@ export default function JobDetailsPage() {
   const [noteError, setNoteError] = useState('');
   const noteFileRef = useRef(null);
 
+  const [attachmentUploading, setAttachmentUploading] = useState(false);
+  const [attachmentError, setAttachmentError] = useState('');
+  const attachmentFileRef = useRef(null);
+
   const { items: allJobs, selectedJob, isLoading } = useSelector((state) => state.jobs);
   const { items: invoices } = useSelector((state) => state.invoices);
 
@@ -189,6 +195,29 @@ export default function JobDetailsPage() {
       setNoteError(typeof err === 'string' ? err : 'Could not add note. Is the server running?');
     } finally {
       setNoteSaving(false);
+    }
+  };
+
+  const handleAttachmentUpload = async (file) => {
+    setAttachmentError('');
+    if (!job?._id) return;
+    setAttachmentUploading(true);
+    try {
+      await dispatch(addJobAttachment({ id: job._id, file })).unwrap();
+    } catch (err) {
+      setAttachmentError(typeof err === 'string' ? err : 'Could not upload the file. Is the server running?');
+    } finally {
+      setAttachmentUploading(false);
+    }
+  };
+
+  const handleAttachmentDelete = async (attachmentId) => {
+    setAttachmentError('');
+    if (!job?._id) return;
+    try {
+      await dispatch(deleteJobAttachment({ id: job._id, attachmentId })).unwrap();
+    } catch (err) {
+      setAttachmentError(typeof err === 'string' ? err : 'Could not remove the file. Is the server running?');
     }
   };
 
@@ -421,6 +450,103 @@ export default function JobDetailsPage() {
                 <p><span className="font-semibold text-slate-700">Supplier Name:</span> {job.supplierName || '—'}</p>
                 <p><span className="font-semibold text-slate-700">Ordered From:</span> {job.supplierOrderedFrom || '—'}</p>
               </div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Pictures &amp; Documents</h3>
+
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+              {attachmentError && (
+                <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{attachmentError}</span>
+                </div>
+              )}
+
+              <input
+                ref={attachmentFileRef}
+                type="file"
+                accept="image/*,application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleAttachmentUpload(file);
+                  e.target.value = '';
+                }}
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-500">
+                  Add photos or documents to this job (images, PDF, up to 25 MB each).
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={Upload}
+                  onClick={() => attachmentFileRef.current?.click()}
+                  isLoading={attachmentUploading}
+                >
+                  Add Picture / Document
+                </Button>
+              </div>
+
+              {(job.attachments || []).length === 0 ? (
+                <p className="text-xs text-slate-400">No pictures or documents attached yet.</p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {(job.attachments || []).map((att) => {
+                    const attUrl = mediaUrl(att.url);
+                    const isImg = isImageFile(att.originalName, att.mimetype);
+
+                    return (
+                      <div
+                        key={att._id || att.url}
+                        className="bg-white border border-slate-200 rounded-lg p-3 space-y-2"
+                      >
+                        {isImg ? (
+                          <a href={attUrl} target="_blank" rel="noreferrer" className="block">
+                            <img
+                              src={attUrl}
+                              alt={att.originalName}
+                              className="max-h-40 w-full rounded-lg object-contain bg-slate-50"
+                            />
+                          </a>
+                        ) : (
+                          <div className="h-24 rounded-lg bg-slate-50 flex items-center justify-center">
+                            <File className="w-8 h-8 text-slate-400" />
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between gap-2">
+                          <a
+                            href={attUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 hover:text-blue-900 min-w-0"
+                          >
+                            <span className="truncate">{att.originalName || 'Attachment'}</span>
+                            <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleAttachmentDelete(att._id)}
+                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md cursor-pointer shrink-0"
+                            title="Remove attachment"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {att.size ? (
+                          <p className="text-[11px] text-slate-400">{formatFileSize(att.size)}</p>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
