@@ -368,8 +368,8 @@ export default function JobDetailsPage() {
               disabled={statusSaving}
               className="text-xs font-semibold rounded-lg border border-slate-300 px-3 py-1.5 bg-slate-50 text-slate-800 cursor-pointer disabled:opacity-60"
             >
-              <option value="quote">Quote</option>
               <option value="scheduled">Scheduled</option>
+              <option value="quote">Quote</option>
               <option value="in_progress">In Progress</option>
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
