@@ -190,9 +190,9 @@ export default function InvoiceFormModal({
         saved = await dispatch(createInvoice({
           customerId,
           jobId: form.jobId,
-          customerName: customerRecord
-            ? `${customerRecord.firstName} ${customerRecord.lastName}`
-            : '',
+        customerName: customerRecord
+          ? [customerRecord.firstName, customerRecord.lastName].filter(Boolean).join(' ')
+          : '',
           invoiceDate: new Date().toISOString().split('T')[0],
           lineItems,
           totalAmount: amount,
@@ -278,7 +278,7 @@ export default function InvoiceFormModal({
               <option value="">Select customer...</option>
               {customers.map((c) => (
                 <option key={c._id} value={c._id}>
-                  {c.firstName} {c.lastName} — {c.phoneNumber}
+                  {[c.firstName, c.lastName].filter(Boolean).join(' ') || 'Unnamed'} — {c.phoneNumber}
                 </option>
               ))}
             </select>

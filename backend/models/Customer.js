@@ -8,8 +8,8 @@ const customerSchema = new Schema({
     enum: ['vehicle', 'residential'],
     required: true
   },
-  firstName: { type: String, required: true },
-  lastName: { type: String, required: true },
+  firstName: { type: String, default: '' },
+  lastName: { type: String, default: '' },
   phoneNumber: {
     type: String,
     required: true,

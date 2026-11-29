@@ -1,31 +1,26 @@
 const Invoice = require('../models/Invoice');
 const Customer = require('../models/Customer');
 const Job = require('../models/Job');
-const Settings = require('../models/Settings');
+
 const { fail } = require('../utils/errorHandler');
 
-// Calculate line item + document totals. Tax rate from Settings when available.
-const buildTotals = async (lineItems = []) => {
-  const settings = await Settings.findOne();
-  const taxRate = (settings?.taxRate ?? 8) / 100;
-
+// Calculate line item + document totals directly from entered/quoted prices.
+const buildTotals = (lineItems = []) => {
   const items = lineItems.map((item) => {
     const quantity = item.quantity || 1;
     const unitPrice = item.unitPrice || 0;
     const lineTotal = quantity * unitPrice;
-    const lineTax = lineTotal * taxRate;
     return {
       ...item,
       quantity,
       unitPrice,
-      tax: lineTax,
-      total: lineTotal + lineTax
+      tax: 0,
+      total: lineTotal
     };
   });
 
   const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
-  const taxAmount = subtotal * taxRate;
-  return { lineItems: items, subtotal, taxAmount, totalAmount: subtotal + taxAmount };
+  return { lineItems: items, subtotal, taxAmount: 0, totalAmount: subtotal };
 };
 
 exports.createInvoice = async (req, res) => {
@@ -46,7 +41,7 @@ exports.createInvoice = async (req, res) => {
       return res.status(404).json({ error: 'Job not found' });
     }
 
-    const totals = await buildTotals(lineItems);
+    const totals = buildTotals(lineItems);
 
     const invoice = new Invoice({
       customerId,
@@ -137,7 +132,7 @@ exports.updateInvoice = async (req, res) => {
     let update = { ...req.body, updatedAt: new Date() };
 
     if (req.body.lineItems) {
-      const totals = await buildTotals(req.body.lineItems);
+      const totals = buildTotals(req.body.lineItems);
       update = { ...update, ...totals };
     }
 

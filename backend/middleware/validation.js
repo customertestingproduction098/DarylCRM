@@ -12,13 +12,13 @@ const handleValidationErrors = (req, res, next) => {
 // Customer validation
 const validateCustomer = [
   body('firstName')
+    .optional({ checkFalsy: true })
     .trim()
-    .notEmpty().withMessage('First name required')
-    .isLength({ min: 1, max: 50 }).withMessage('First name must be 1-50 chars'),
+    .isLength({ max: 50 }).withMessage('First name must be 50 chars or less'),
   body('lastName')
+    .optional({ checkFalsy: true })
     .trim()
-    .notEmpty().withMessage('Last name required')
-    .isLength({ min: 1, max: 50 }).withMessage('Last name must be 1-50 chars'),
+    .isLength({ max: 50 }).withMessage('Last name must be 50 chars or less'),
   body('phoneNumber')
     .trim()
     .isLength({ max: 25 }).withMessage('Phone number is too long (max 25 characters)')

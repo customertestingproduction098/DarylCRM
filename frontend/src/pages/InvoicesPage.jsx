@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Plus, Upload, CreditCard, Filter, FileCheck2, Printer, Paperclip, Undo2 } from 'lucide-react';
+import { Plus, Upload, CreditCard, Filter, FileCheck2, Paperclip, Undo2 } from 'lucide-react';
 import StatusBadge from '../components/Common/StatusBadge';
 import Table from '../components/Common/Table';
 import Button from '../components/Common/Button';
-import Modal from '../components/Common/Modal';
 import Loading from '../components/Common/Loading';
 import RowActions from '../components/Common/RowActions';
 import ConfirmDialog from '../components/Common/ConfirmDialog';
-import InvoiceDocument from '../components/Common/InvoiceDocument';
+import InvoicePreviewModal from '../components/Common/InvoicePreviewModal';
 import InvoiceFormModal from '../components/Common/InvoiceFormModal';
 import mediaUrl from '../utils/mediaUrl';
+import formatCustomerName from '../utils/customerName';
 import {
   fetchInvoices,
   recordPayment,
@@ -116,23 +116,6 @@ export default function InvoicesPage() {
     }
   };
 
-  const handlePrint = () => {
-    const area = document.getElementById('invoice-print-area');
-    if (!area) return;
-    const win = window.open('', '_blank', 'width=800,height=900');
-    if (!win) return;
-    win.document.write(
-      `<html><head><title>Invoice</title>
-        <style>
-          body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; }
-        </style>
-      </head><body>${area.outerHTML}</body></html>`
-    );
-    win.document.close();
-    win.focus();
-    win.print();
-  };
-
   const openAddModal = () => {
     setEditingInvoice(null);
     setIsModalOpen(true);
@@ -211,9 +194,7 @@ export default function InvoicesPage() {
           columns={['Invoice ID', 'Customer', 'Job', 'Date', 'Amount', 'Paid', 'Status', 'Digital Copy', 'Paper Filed', '', '']}
           data={filteredInvoices}
           renderRow={(inv) => {
-            const customerDisplayName = inv.customerId?.firstName
-              ? `${inv.customerId.firstName} ${inv.customerId.lastName}`
-              : (inv.customerName || '—');
+            const customerDisplayName = formatCustomerName(inv.customerId, inv.customerName || '—');
 
             const status = inv.paymentStatus || inv.status;
             const amount = Number(inv.totalAmount || inv.amount || 0);
@@ -327,19 +308,10 @@ export default function InvoicesPage() {
         }}
       />
 
-      <Modal
-        isOpen={Boolean(viewTarget)}
+      <InvoicePreviewModal
+        invoice={viewTarget}
         onClose={() => setViewTarget(null)}
-        title={`Digital Copy — ${viewTarget?.invoiceId || 'Invoice'}`}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setViewTarget(null)}>Close</Button>
-            <Button variant="primary" icon={Printer} onClick={handlePrint}>Print / Save PDF</Button>
-          </>
-        }
-      >
-        <InvoiceDocument invoice={viewTarget} />
-      </Modal>
+      />
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}

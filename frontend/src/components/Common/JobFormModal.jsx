@@ -5,6 +5,7 @@ import Input from './Input';
 import Button from './Button';
 import { createJob, updateJob } from '../../store/slices/jobSlice';
 import { fetchCustomerVehicles } from '../../store/slices/customerSlice';
+import formatCustomerName from '../../utils/customerName';
 
 const emptyJob = {
   customerId: '',
@@ -201,9 +202,7 @@ export default function JobFormModal({
     }
   };
 
-  const lockedCustomerLabel = customer
-    ? `${customer.firstName || ''} ${customer.lastName || ''}`.trim() || 'Selected customer'
-    : '';
+  const lockedCustomerLabel = formatCustomerName(customer, 'Selected customer');
 
   return (
     <Modal
@@ -248,7 +247,7 @@ export default function JobFormModal({
               <option value="">Select customer...</option>
               {customers.map((c) => (
                 <option key={c._id} value={c._id}>
-                  {c.firstName} {c.lastName} — {c.phoneNumber}
+                  {formatCustomerName(c, 'Unnamed')} — {c.phoneNumber}
                 </option>
               ))}
             </select>

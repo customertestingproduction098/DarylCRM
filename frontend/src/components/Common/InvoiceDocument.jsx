@@ -1,4 +1,5 @@
 import React from 'react';
+import formatCustomerName from '../../utils/customerName';
 
 // Renders an invoice's stored data as a printable "digital copy" so it can be
 // viewed/printed without anyone having to scan and upload a paper document.
@@ -9,9 +10,7 @@ export default function InvoiceDocument({ invoice }) {
     ? invoice.customerId
     : null;
 
-  const customerName = customer
-    ? `${customer.firstName || ''} ${customer.lastName || ''}`.trim()
-    : (invoice.customerName || 'Customer');
+  const customerName = formatCustomerName(customer, invoice.customerName || 'Customer');
 
   const amount = Number(invoice.totalAmount || invoice.amount || 0);
   const paid = Number(invoice.amountPaid || invoice.paid || 0);

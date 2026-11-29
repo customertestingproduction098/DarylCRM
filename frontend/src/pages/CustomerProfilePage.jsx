@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  User, Phone, MapPin, Calendar, Car, Wrench, MessageSquare, FileText, Plus, Send, File
+  User, Phone, MapPin, Calendar, Car, Wrench, MessageSquare, FileText, Plus, Send, File, FileCheck2, Paperclip
 } from 'lucide-react';
 import Button from '../components/Common/Button';
 import StatusBadge from '../components/Common/StatusBadge';
@@ -12,6 +12,7 @@ import Input from '../components/Common/Input';
 import RowActions from '../components/Common/RowActions';
 import ConfirmDialog from '../components/Common/ConfirmDialog';
 import JobFormModal from '../components/Common/JobFormModal';
+import InvoicePreviewModal from '../components/Common/InvoicePreviewModal';
 import mediaUrl from '../utils/mediaUrl';
 import {
   fetchCustomerHistory,
@@ -67,6 +68,7 @@ export default function CustomerProfilePage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [isJobModalOpen, setIsJobModalOpen] = useState(false);
+  const [viewInvoice, setViewInvoice] = useState(null);
 
   const { items: customers, customerHistory, isLoading } = useSelector((state) => state.customers);
   const { items: allJobs } = useSelector((state) => state.jobs);
@@ -122,10 +124,6 @@ export default function CustomerProfilePage() {
     e.preventDefault();
     setCustomerFormError('');
 
-    if (!customerForm.firstName.trim() || !customerForm.lastName.trim()) {
-      setCustomerFormError('First and last name are required.');
-      return;
-    }
     if (!customerForm.phoneNumber.trim()) {
       setCustomerFormError('Phone number is required.');
       return;
@@ -324,11 +322,14 @@ export default function CustomerProfilePage() {
     return job.glassCode ? `Glass ${job.glassCode}` : '—';
   };
 
+  const customerFullName = [customer.firstName, customer.lastName].filter(Boolean).join(' ');
+  const customerInitials = `${(customer.firstName || '')[0] || ''}${(customer.lastName || '')[0] || ''}` || 'C';
+
   const deleteMessage = () => {
     if (!deleteTarget) return '';
     const { type, item, label } = deleteTarget;
     if (type === 'customer') {
-      return `Delete ${customer.firstName} ${customer.lastName}? This removes the customer file from the database permanently.`;
+      return `Delete ${customerFullName || customer.phoneNumber || 'this customer'}? This removes the customer file from the database permanently.`;
     }
     if (type === 'vehicle') {
       return `Delete vehicle ${label}? It will be removed from this customer's file.`;
@@ -343,11 +344,11 @@ export default function CustomerProfilePage() {
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="w-14 h-14 bg-blue-900 text-white rounded-xl flex items-center justify-center text-xl font-bold">
-            {(customer.firstName || 'C')[0]}{(customer.lastName || ' ')[0]}
+            {customerInitials}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-slate-900">{customer.firstName} {customer.lastName}</h2>
+              <h2 className="text-xl font-bold text-slate-900">{customerFullName || customer.phoneNumber || 'Customer'}</h2>
               <span className={`px-2 py-0.5 rounded-full text-xs font-semibold uppercase ${
                 customer.type === 'vehicle' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'
               }`}>
@@ -413,7 +414,7 @@ export default function CustomerProfilePage() {
               </button>
             </div>
             <p className="text-sm text-slate-800">
-              <span className="font-semibold text-slate-600">Name:</span> {customer.firstName} {customer.lastName}
+              <span className="font-semibold text-slate-600">Name:</span> {customerFullName || '—'}
             </p>
             <p className="text-sm text-slate-800">
               <span className="font-semibold text-slate-600">Phone:</span> {customer.phoneNumber}
@@ -548,13 +549,28 @@ export default function CustomerProfilePage() {
                     <td className="p-3 font-semibold">${Number(inv.totalAmount || inv.amount || 0).toFixed(2)}</td>
                     <td className="p-3"><StatusBadge status={inv.paymentStatus || inv.status} /></td>
                     <td className="p-3">
-                      {copyUrl ? (
-                        <a href={copyUrl} target="_blank" rel="noreferrer" className="text-blue-800 font-semibold hover:underline">
-                          View copy
-                        </a>
-                      ) : (
-                        <span className="text-slate-400">No copy</span>
-                      )}
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setViewInvoice(inv)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-blue-800 hover:underline cursor-pointer"
+                        >
+                          <FileCheck2 className="w-3.5 h-3.5" /> View
+                        </button>
+                        {copyUrl ? (
+                          <a
+                            href={copyUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:underline"
+                            title="Open the scanned copy"
+                          >
+                            <Paperclip className="w-3 h-3" /> Scan
+                          </a>
+                        ) : (
+                          <span className="text-slate-400">No scan</span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -753,13 +769,11 @@ export default function CustomerProfilePage() {
               label="First Name"
               value={customerForm.firstName}
               onChange={(e) => setCustomerForm({ ...customerForm, firstName: e.target.value })}
-              required
             />
             <Input
               label="Last Name"
               value={customerForm.lastName}
               onChange={(e) => setCustomerForm({ ...customerForm, lastName: e.target.value })}
-              required
             />
           </div>
           <div>
@@ -897,6 +911,21 @@ export default function CustomerProfilePage() {
         error={deleteError}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <InvoicePreviewModal
+        invoice={
+          viewInvoice
+            ? {
+                ...viewInvoice,
+                customerId:
+                  viewInvoice.customerId && typeof viewInvoice.customerId === 'object'
+                    ? viewInvoice.customerId
+                    : customer
+              }
+            : null
+        }
+        onClose={() => setViewInvoice(null)}
       />
     </div>
   );

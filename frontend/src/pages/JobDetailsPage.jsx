@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Wrench, Video, FileText, Upload, CheckCircle2, AlertCircle, Pencil, Paperclip, X, File, ExternalLink, Trash2 } from 'lucide-react';
+import { Wrench, Video, FileText, FileCheck2, Upload, CheckCircle2, AlertCircle, Pencil, Paperclip, X, File, ExternalLink, Trash2 } from 'lucide-react';
 import StatusBadge from '../components/Common/StatusBadge';
 import Loading from '../components/Common/Loading';
 import Button from '../components/Common/Button';
 import Modal from '../components/Common/Modal';
 import Input from '../components/Common/Input';
 import InvoiceFormModal from '../components/Common/InvoiceFormModal';
+import InvoicePreviewModal from '../components/Common/InvoicePreviewModal';
 import mediaUrl from '../utils/mediaUrl';
+import formatCustomerName from '../utils/customerName';
 import {
   fetchJobById,
   updateJob,
@@ -118,6 +120,7 @@ export default function JobDetailsPage() {
   const [showCompletePrompt, setShowCompletePrompt] = useState(false);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [invoiceWarning, setInvoiceWarning] = useState('');
+  const [viewInvoice, setViewInvoice] = useState(null);
 
   const [noteText, setNoteText] = useState('');
   const [noteAttachment, setNoteAttachment] = useState(null);
@@ -311,9 +314,7 @@ export default function JobDetailsPage() {
     );
   }
 
-  const customerDisplayName = job.customerId?.firstName
-    ? `${job.customerId.firstName} ${job.customerId.lastName}`
-    : (job.customerName || '—');
+  const customerDisplayName = formatCustomerName(job.customerId, job.customerName || '—');
 
   const customerPhone = job.customerId?.phoneNumber || job.customerPhone || '—';
 
@@ -783,14 +784,37 @@ export default function JobDetailsPage() {
                   </p>
                 )}
                 <ul className="divide-y divide-slate-100 text-xs">
-                  {relatedInvoices.map((i) => (
-                    <li key={i._id} className="py-2.5 flex items-center justify-between">
-                      <span className="font-semibold text-slate-800">{i.invoiceId || i._id}</span>
-                      <span className="text-slate-500">{String(i.invoiceDate || i.date || '').split('T')[0]}</span>
-                      <span className="font-bold text-slate-900">${Number(i.totalAmount || i.amount || 0).toFixed(2)}</span>
-                      <StatusBadge status={i.paymentStatus || i.status} />
-                    </li>
-                  ))}
+                  {relatedInvoices.map((i) => {
+                    const copyUrl = mediaUrl(i.fileLocation || i.digitalCopyUrl);
+                    return (
+                      <li key={i._id} className="py-2.5 flex items-center justify-between gap-3">
+                        <span className="font-semibold text-slate-800">{i.invoiceId || i._id}</span>
+                        <span className="text-slate-500">{String(i.invoiceDate || i.date || '').split('T')[0]}</span>
+                        <span className="font-bold text-slate-900">${Number(i.totalAmount || i.amount || 0).toFixed(2)}</span>
+                        <StatusBadge status={i.paymentStatus || i.status} />
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setViewInvoice(i)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-800 hover:underline cursor-pointer"
+                          >
+                            <FileCheck2 className="w-3.5 h-3.5" /> View
+                          </button>
+                          {copyUrl && (
+                            <a
+                              href={copyUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:underline"
+                              title="Open the scanned copy"
+                            >
+                              <Paperclip className="w-3 h-3" /> Scan
+                            </a>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               </>
             )}
@@ -987,6 +1011,21 @@ export default function JobDetailsPage() {
           dispatch(fetchInvoices({ limit: 100 }));
           return saved;
         }}
+      />
+
+      <InvoicePreviewModal
+        invoice={
+          viewInvoice
+            ? {
+                ...viewInvoice,
+                customerId:
+                  viewInvoice.customerId && typeof viewInvoice.customerId === 'object'
+                    ? viewInvoice.customerId
+                    : (job.customerId && typeof job.customerId === 'object' ? job.customerId : viewInvoice.customerId)
+              }
+            : null
+        }
+        onClose={() => setViewInvoice(null)}
       />
     </div>
   );

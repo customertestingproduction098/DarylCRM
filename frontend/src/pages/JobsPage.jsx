@@ -9,6 +9,7 @@ import Loading from '../components/Common/Loading';
 import RowActions from '../components/Common/RowActions';
 import ConfirmDialog from '../components/Common/ConfirmDialog';
 import JobFormModal from '../components/Common/JobFormModal';
+import formatCustomerName from '../utils/customerName';
 import { fetchJobs, deleteJob } from '../store/slices/jobSlice';
 import { fetchCustomers } from '../store/slices/customerSlice';
 
@@ -88,9 +89,7 @@ export default function JobsPage() {
           columns={['Job ID', 'Customer', 'Job Type', 'Appointment', 'Created', 'Quote', 'Status', '', '']}
           data={jobs.filter((j) => statusFilter === 'All' || (j.jobStatus || j.status) === statusFilter)}
           renderRow={(j) => {
-            const customerDisplayName = j.customerId?.firstName
-              ? `${j.customerId.firstName} ${j.customerId.lastName}`
-              : (j.customerName || 'Customer');
+            const customerDisplayName = formatCustomerName(j.customerId, j.customerName || 'Customer');
             const isVehicle = (j.jobType || '').startsWith('vehicle');
             const service = (j.jobType || '').includes('replacement') ? 'Replacement' : 'Repair';
 

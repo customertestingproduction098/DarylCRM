@@ -179,7 +179,7 @@ export default function CustomersPage() {
               <tr key={c._id} className="hover:bg-slate-50/70 transition-colors">
                 <td className="px-4 py-3 font-semibold text-slate-900">
                   <Link to={`/customers/${c._id}`} className="hover:text-blue-800">
-                    {c.firstName} {c.lastName}
+                    {[c.firstName, c.lastName].filter(Boolean).join(' ') || '—'}
                   </Link>
                 </td>
                 <td className="px-4 py-3 font-mono text-xs font-bold text-blue-900">
@@ -306,7 +306,7 @@ export default function CustomersPage() {
         title="Delete customer"
         message={
           deleteTarget
-            ? `Delete ${deleteTarget.firstName} ${deleteTarget.lastName}? This removes the customer record from the database.`
+            ? `Delete ${[deleteTarget.firstName, deleteTarget.lastName].filter(Boolean).join(' ') || deleteTarget.phoneNumber || 'this customer'}? This removes the customer record from the database.`
             : ''
         }
         isBusy={isDeleting}

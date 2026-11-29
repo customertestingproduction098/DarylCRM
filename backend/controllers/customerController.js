@@ -12,8 +12,8 @@ exports.createCustomer = async (req, res) => {
     const { firstName, lastName, phoneNumber, type, address, customerSince } = req.body;
 
     const cleanPhone = sanitizePhoneNumber(phoneNumber);
-    if (!firstName || !lastName || !cleanPhone) {
-      return res.status(400).json({ error: 'First name, last name, and valid phone required' });
+    if (!cleanPhone) {
+      return res.status(400).json({ error: 'Valid phone number required' });
     }
 
     let since = new Date();
@@ -32,8 +32,8 @@ exports.createCustomer = async (req, res) => {
 
     // Same phone on a deleted record: revive it with the new details
     if (existingCustomer && existingCustomer.deletedAt) {
-      existingCustomer.firstName = sanitizeInput(firstName);
-      existingCustomer.lastName = sanitizeInput(lastName);
+      existingCustomer.firstName = firstName ? sanitizeInput(firstName) : '';
+      existingCustomer.lastName = lastName ? sanitizeInput(lastName) : '';
       existingCustomer.type = type || existingCustomer.type;
       existingCustomer.address = address ? sanitizeInput(address) : existingCustomer.address;
       existingCustomer.customerSince = since;
@@ -45,8 +45,8 @@ exports.createCustomer = async (req, res) => {
     }
 
     const customer = new Customer({
-      firstName: sanitizeInput(firstName),
-      lastName: sanitizeInput(lastName),
+      firstName: firstName ? sanitizeInput(firstName) : '',
+      lastName: lastName ? sanitizeInput(lastName) : '',
       phoneNumber: cleanPhone,
       type: type || 'vehicle',
       address: address ? sanitizeInput(address) : '',
@@ -55,7 +55,7 @@ exports.createCustomer = async (req, res) => {
 
     await customer.save();
 
-    logger.info(`Customer created: ${cleanPhone} (${firstName} ${lastName})`);
+    logger.info(`Customer created: ${cleanPhone} (${customer.firstName} ${customer.lastName})`);
     res.status(201).json(customer);
   } catch (error) {
     logger.error('Failed to create customer', { error: error.message });
@@ -134,8 +134,8 @@ exports.updateCustomer = async (req, res) => {
     if (updates.phoneNumber) {
       updates.phoneNumber = sanitizePhoneNumber(updates.phoneNumber);
     }
-    if (updates.firstName) updates.firstName = sanitizeInput(updates.firstName);
-    if (updates.lastName) updates.lastName = sanitizeInput(updates.lastName);
+    if (updates.firstName !== undefined) updates.firstName = sanitizeInput(updates.firstName || '');
+    if (updates.lastName !== undefined) updates.lastName = sanitizeInput(updates.lastName || '');
 
     const customer = await Customer.findByIdAndUpdate(
       req.params.id,
