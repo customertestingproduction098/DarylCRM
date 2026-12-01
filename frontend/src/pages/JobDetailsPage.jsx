@@ -256,10 +256,6 @@ export default function JobDetailsPage() {
     if (!job?._id || !editForm) return;
 
     const isVehicle = editForm.jobKind === 'vehicle';
-    if (!isVehicle && !editForm.address.trim()) {
-      setEditError('Job location (address) is required for house jobs.');
-      return;
-    }
     if (isVehicle && (!String(editForm.year).trim() || !editForm.make.trim())) {
       setEditError('Vehicle year and make are required.');
       return;
@@ -919,7 +915,6 @@ export default function JobDetailsPage() {
                 value={editForm.address}
                 onChange={setEdit('address')}
                 placeholder="123 Main St, Cityville"
-                required
               />
             )}
 

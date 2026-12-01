@@ -123,9 +123,6 @@ export default function JobFormModal({
   };
 
   const validate = () => {
-    if (form.jobKind === 'residential' && !form.address.trim()) {
-      return 'Job location (address) is required for house jobs.';
-    }
     if (form.jobKind === 'vehicle') {
       if (vehicleMode === 'existing' && !selectedVehicleId) {
         return 'Select an existing vehicle or switch to "New vehicle".';

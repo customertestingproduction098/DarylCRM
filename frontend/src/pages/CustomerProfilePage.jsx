@@ -698,7 +698,6 @@ export default function CustomerProfilePage() {
                 onChange={(e) => setComm({ ...comm, message: e.target.value })}
                 placeholder="Spoke about appointment..."
                 className="w-full text-sm rounded-lg border border-slate-300 p-2 text-slate-800"
-                required
               />
             </div>
 

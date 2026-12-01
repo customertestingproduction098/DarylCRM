@@ -34,10 +34,6 @@ exports.createJob = async (req, res) => {
       return res.status(400).json({ error: 'Quote amount must be a positive number' });
     }
 
-    if (jobType.startsWith('residential') && !location) {
-      return res.status(400).json({ error: 'Job location (address) required for house jobs' });
-    }
-
     // Vehicle details captured during intake are stored on the customer's vehicle record
     let resolvedVehicleId = vehicleId;
     if (!resolvedVehicleId && vehicle && vehicle.year && vehicle.make) {
