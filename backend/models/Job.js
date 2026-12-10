@@ -82,8 +82,28 @@ jobSchema.statics.nextPoNumber = async function () {
 
 jobSchema.pre('save', async function () {
   if (!this.jobId) {
-    const count = await this.constructor.countDocuments();
-    this.jobId = `JOB-${new Date().getFullYear()}-${String(count + 1).padStart(4, '0')}`;
+    const year = new Date().getFullYear();
+    const prefix = `JOB-${year}-`;
+    const latest = await this.constructor
+      .findOne({ jobId: { $regex: `^${prefix}` } })
+      .sort({ jobId: -1 })
+      .select('jobId')
+      .lean();
+
+    let nextNum = 1;
+    if (latest?.jobId) {
+      const parsed = parseInt(latest.jobId.slice(prefix.length), 10);
+      if (!Number.isNaN(parsed)) {
+        nextNum = parsed + 1;
+      }
+    }
+
+    let candidate = `${prefix}${String(nextNum).padStart(4, '0')}`;
+    while (await this.constructor.exists({ jobId: candidate })) {
+      nextNum += 1;
+      candidate = `${prefix}${String(nextNum).padStart(4, '0')}`;
+    }
+    this.jobId = candidate;
   }
   // PO number is auto generated when the form leaves it blank
   if (!this.poNumber) {

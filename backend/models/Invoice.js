@@ -35,8 +35,28 @@ const invoiceSchema = new Schema({
 
 invoiceSchema.pre('save', async function () {
   if (!this.invoiceId) {
-    const count = await this.constructor.countDocuments();
-    this.invoiceId = `INV-${new Date().getFullYear()}-${String(count + 1).padStart(4, '0')}`;
+    const year = new Date().getFullYear();
+    const prefix = `INV-${year}-`;
+    const latest = await this.constructor
+      .findOne({ invoiceId: { $regex: `^${prefix}` } })
+      .sort({ invoiceId: -1 })
+      .select('invoiceId')
+      .lean();
+
+    let nextNum = 1;
+    if (latest?.invoiceId) {
+      const parsed = parseInt(latest.invoiceId.slice(prefix.length), 10);
+      if (!Number.isNaN(parsed)) {
+        nextNum = parsed + 1;
+      }
+    }
+
+    let candidate = `${prefix}${String(nextNum).padStart(4, '0')}`;
+    while (await this.constructor.exists({ invoiceId: candidate })) {
+      nextNum += 1;
+      candidate = `${prefix}${String(nextNum).padStart(4, '0')}`;
+    }
+    this.invoiceId = candidate;
   }
 });
 
