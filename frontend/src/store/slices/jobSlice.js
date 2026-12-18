@@ -73,6 +73,18 @@ export const updateJobStatus = createAsyncThunk(
   }
 );
 
+export const deleteJobMedia = createAsyncThunk(
+  'jobs/deleteJobMedia',
+  async ({ id, slot }, { rejectWithValue }) => {
+    try {
+      const response = await api.delete(`/jobs/${id}/media/${slot}`);
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.error || error.message);
+    }
+  }
+);
+
 export const uploadJobMedia = createAsyncThunk(
   'jobs/uploadJobMedia',
   async ({ id, file, slot }, { rejectWithValue }) => {
@@ -193,6 +205,9 @@ const jobSlice = createSlice({
         applyJobUpdate(state, action.payload);
       })
       .addCase(uploadJobMedia.fulfilled, (state, action) => {
+        applyJobUpdate(state, action.payload);
+      })
+      .addCase(deleteJobMedia.fulfilled, (state, action) => {
         applyJobUpdate(state, action.payload);
       })
       .addCase(addJobNote.fulfilled, (state, action) => {

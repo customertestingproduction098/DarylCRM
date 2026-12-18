@@ -4,6 +4,18 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { VideoSlot } from '../../../pages/JobDetailsPage';
 vi.mock('../../../services/api', () => ({ default: {} }));
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+it('only deletes after confirmation and closes the dialog on success', async () => {
+  const onDelete = vi.fn().mockResolvedValue();
+  render(<VideoSlot label="Before" video={{ url: '/uploads/test.mp4' }} onDelete={onDelete} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete video' }));
+  expect(onDelete).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(onDelete).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Delete video' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete', exact: true }));
+  await waitFor(() => expect(onDelete).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(screen.queryByText('Delete before video')).not.toBeInTheDocument());
+});
 it('loads cross-origin videos with CORS and offers a downloaded file', async () => {
   const blob = new Blob(['test-video'], { type: 'video/mp4' });
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, blob: async () => blob });

@@ -370,6 +370,35 @@ exports.deleteJobAttachment = async (req, res) => {
   }
 };
 
+exports.deleteJobMedia = async (req, res) => {
+  try {
+    const { slot } = req.params;
+    if (!['before', 'after'].includes(slot)) return res.status(400).json({ error: 'Invalid video slot' });
+    const job = await Job.findById(req.params.id);
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+    const key = `${slot}Video`;
+    const url = job.media?.[key]?.url;
+    if (url) {
+      const path = require('path');
+      const fs = require('fs/promises');
+      if (!/^\/uploads\/[a-zA-Z0-9._-]+$/.test(url) || ['.', '..'].includes(path.basename(url))) {
+        return res.status(400).json({ error: 'Invalid stored video path' });
+      }
+      const directory = path.resolve(__dirname, '..', 'uploads');
+      const target = path.resolve(directory, path.basename(url));
+      if (path.dirname(target) !== directory) return res.status(400).json({ error: 'Invalid stored video path' });
+      try { await fs.unlink(target); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
+    if (job.media) job.media[key] = undefined;
+    job.updatedAt = new Date();
+    await job.save();
+    await job.populate('customerId vehicleId invoiceId');
+    res.json(job);
+  } catch (error) {
+    fail(res, error, 'Failed to delete video');
+  }
+};
+
 exports.uploadJobMedia = async (req, res) => {
   try {
     const { slot } = req.body;

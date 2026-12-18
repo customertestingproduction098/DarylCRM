@@ -10,12 +10,14 @@ import Input from '../components/Common/Input';
 import InvoiceFormModal from '../components/Common/InvoiceFormModal';
 import InvoicePreviewModal from '../components/Common/InvoicePreviewModal';
 import mediaUrl from '../utils/mediaUrl';
+import ConfirmDialog from '../components/Common/ConfirmDialog';
 import formatCustomerName from '../utils/customerName';
 import {
   fetchJobById,
   updateJob,
   updateJobStatus,
   uploadJobMedia,
+  deleteJobMedia,
   addJobNote,
   addJobAttachment,
   deleteJobAttachment
@@ -38,12 +40,25 @@ const isImageFile = (filename, mimetype) => {
   return /\.(jpe?g|png|webp|gif|svg)$/i.test(filename || '');
 };
 
-export function VideoSlot({ label, accent, video, onFile, uploading, error }) {
+export function VideoSlot({ label, accent, video, onFile, onDelete, uploading, error }) {
   const inputRef = useRef(null);
   const src = mediaUrl(video?.url);
   const [downloadError, setDownloadError] = useState('');
   const [downloading, setDownloading] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const removeVideo = async () => {
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await onDelete();
+      setConfirmDelete(false);
+    } catch (err) {
+      setDeleteError(typeof err === 'string' ? err : 'Could not delete video. Please try again.');
+    } finally { setDeleting(false); }
+  };
 
   useEffect(() => { setPlaybackError(false); setDownloadError(''); }, [src]);
 
@@ -84,6 +99,7 @@ export function VideoSlot({ label, accent, video, onFile, uploading, error }) {
             {downloading ? 'Downloading...' : 'Download video'}
           </button>
           {downloadError && <p role="alert" className="text-xs text-red-600">{downloadError}</p>}
+          <button type="button" disabled={uploading || deleting} onClick={() => { setDeleteError(''); setConfirmDelete(true); }} className="ml-4 text-xs font-semibold text-red-700 hover:underline disabled:opacity-50">Delete video</button>
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-slate-500">
               Uploaded {video?.uploadedAt ? String(video.uploadedAt).replace('T', ' ').slice(0, 16) : ''}
@@ -92,7 +108,7 @@ export function VideoSlot({ label, accent, video, onFile, uploading, error }) {
               type="button"
               onClick={() => inputRef.current?.click()}
               className="text-xs font-semibold text-blue-800 hover:underline cursor-pointer"
-              disabled={uploading}
+              disabled={uploading || deleting}
             >
               {uploading ? 'Uploading...' : 'Replace video'}
             </button>
@@ -119,6 +135,7 @@ export function VideoSlot({ label, accent, video, onFile, uploading, error }) {
         </p>
       )}
 
+      <ConfirmDialog isOpen={confirmDelete} title={`Delete ${label.toLowerCase()} video`} message="Permanently delete this video from the job and server storage? This cannot be undone." isBusy={deleting} error={deleteError} onConfirm={removeVideo} onCancel={() => { if (!deleting) setConfirmDelete(false); }} />
       <input
         ref={inputRef}
         type="file"
@@ -763,6 +780,7 @@ export default function JobDetailsPage() {
               label="Before the job"
               accent="text-red-700 bg-red-50"
               video={job.media?.beforeVideo}
+              onDelete={() => dispatch(deleteJobMedia({ id: jobId, slot: 'before' })).unwrap()}
               uploading={uploading === 'before'}
               error={uploading === 'after' ? '' : uploadError}
               onFile={(file) => handleUpload('before', file)}
@@ -771,6 +789,7 @@ export default function JobDetailsPage() {
               label="After the job"
               accent="text-green-700 bg-green-50"
               video={job.media?.afterVideo}
+              onDelete={() => dispatch(deleteJobMedia({ id: jobId, slot: 'after' })).unwrap()}
               uploading={uploading === 'after'}
               error={uploading === 'before' ? '' : uploadError}
               onFile={(file) => handleUpload('after', file)}

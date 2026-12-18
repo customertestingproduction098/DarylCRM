@@ -16,7 +16,8 @@ const {
   addJobNote,
   addJobAttachment,
   deleteJobAttachment,
-  uploadJobMedia
+  uploadJobMedia,
+  deleteJobMedia
 } = require('../controllers/jobController');
 
 router.use(authMiddleware);
@@ -32,6 +33,7 @@ router.post('/:id/notes', uploadAttachment.single('attachment'), addJobNote);
 router.post('/:id/attachments', uploadAttachment.single('file'), addJobAttachment);
 router.delete('/:id/attachments/:attachmentId', deleteJobAttachment);
 router.post('/:id/media', uploadVideo.single('file'), uploadJobMedia);
+router.delete('/:id/media/:slot', deleteJobMedia);
 router.delete('/:id', roleMiddleware(['admin', 'manager']), deleteJob);
 
 module.exports = router;
