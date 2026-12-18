@@ -38,9 +38,35 @@ const isImageFile = (filename, mimetype) => {
   return /\.(jpe?g|png|webp|gif|svg)$/i.test(filename || '');
 };
 
-function VideoSlot({ label, accent, video, onFile, uploading, error }) {
+export function VideoSlot({ label, accent, video, onFile, uploading, error }) {
   const inputRef = useRef(null);
   const src = mediaUrl(video?.url);
+  const [downloadError, setDownloadError] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const [playbackError, setPlaybackError] = useState(false);
+
+  useEffect(() => { setPlaybackError(false); setDownloadError(''); }, [src]);
+
+  const downloadVideo = async () => {
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      const response = await fetch(src, { mode: 'cors' });
+      if (!response.ok) throw new Error('Download failed');
+      const blobUrl = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = src.split('/').pop().split('?')[0] || 'job-video.mp4';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch {
+      setDownloadError('Could not download this video. Please try again.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <div className="border border-slate-200 rounded-xl p-4 space-y-3">
@@ -50,9 +76,14 @@ function VideoSlot({ label, accent, video, onFile, uploading, error }) {
 
       {src ? (
         <div className="space-y-2">
-          <video key={src} controls preload="metadata" className="w-full rounded-lg bg-black" src={src}>
+          <video key={src} crossOrigin="anonymous" controls playsInline preload="metadata" onError={() => setPlaybackError(true)} className="w-full rounded-lg bg-black" src={src}>
             Your browser does not support video playback.
           </video>
+          {playbackError && <p role="alert" className="text-xs text-red-600">This video could not be played. Try downloading it or upload an MP4 encoded with H.264.</p>}
+          <button type="button" onClick={downloadVideo} disabled={downloading} className="text-xs font-semibold text-blue-800 hover:underline disabled:opacity-50">
+            {downloading ? 'Downloading...' : 'Download video'}
+          </button>
+          {downloadError && <p role="alert" className="text-xs text-red-600">{downloadError}</p>}
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-slate-500">
               Uploaded {video?.uploadedAt ? String(video.uploadedAt).replace('T', ' ').slice(0, 16) : ''}

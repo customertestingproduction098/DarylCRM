@@ -395,6 +395,7 @@ exports.uploadJobMedia = async (req, res) => {
     job.updatedAt = new Date();
 
     await job.save();
+    await job.populate('customerId vehicleId');
     res.json(job);
   } catch (error) {
     fail(res, error, 'Failed to upload video');
