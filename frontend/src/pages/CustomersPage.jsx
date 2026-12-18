@@ -32,7 +32,7 @@ const emptyCustomer = {
 
 export default function CustomersPage() {
   const dispatch = useDispatch();
-  const { items: customers, isLoading } = useSelector((state) => state.customers);
+  const { items: customers, isLoading, error } = useSelector((state) => state.customers);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
@@ -168,6 +168,7 @@ export default function CustomersPage() {
         </div>
       )}
 
+      {error && <div role="alert" className="p-3 bg-red-50 text-red-700 rounded-lg">Could not load customers. {error}</div>}
       {isLoading ? (
         <Loading text="Loading customers..." />
       ) : (

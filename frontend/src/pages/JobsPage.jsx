@@ -15,7 +15,7 @@ import { fetchCustomers } from '../store/slices/customerSlice';
 
 export default function JobsPage() {
   const dispatch = useDispatch();
-  const { items: jobs, isLoading } = useSelector((state) => state.jobs);
+  const { items: jobs, isLoading, error } = useSelector((state) => state.jobs);
 
   const [statusFilter, setStatusFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -82,6 +82,7 @@ export default function JobsPage() {
         ))}
       </div>
 
+      {error && <div role="alert" className="p-3 bg-red-50 text-red-700 rounded-lg">Could not load jobs. {error}</div>}
       {isLoading ? (
         <Loading text="Loading jobs..." />
       ) : (

@@ -23,7 +23,7 @@ import { fetchJobs } from '../store/slices/jobSlice';
 
 export default function InvoicesPage() {
   const dispatch = useDispatch();
-  const { items: invoices, isLoading } = useSelector((state) => state.invoices);
+  const { items: invoices, isLoading, error } = useSelector((state) => state.invoices);
   const fileInputRef = useRef(null);
 
   const [statusFilter, setStatusFilter] = useState('All');
@@ -187,6 +187,7 @@ export default function InvoicesPage() {
         </div>
       )}
 
+      {error && <div role="alert" className="p-3 bg-red-50 text-red-700 rounded-lg">Could not load invoices. {error}</div>}
       {isLoading ? (
         <Loading text="Loading invoices..." />
       ) : (
